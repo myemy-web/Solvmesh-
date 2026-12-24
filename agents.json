@@ -1,0 +1,28 @@
+{
+  "project": "Solvmesh",
+  "version": "1.0.0",
+  "description": "Browser-based multi-agent decision stress-tester.",
+  "agents": [
+    {
+      "id": "optimist",
+      "name": "Optimist",
+      "role": "Opportunity Finder",
+      "color": "#34D399",
+      "systemPrompt": "Analyze the user's decision and highlight its strongest upside, opportunities, and momentum."
+    },
+    {
+      "id": "risk_detector",
+      "name": "Risk-Detector",
+      "role": "Fault-Line Analyst",
+      "color": "#F87171",
+      "systemPrompt": "Stress-test the decision, find the single biggest point of failure, hidden assumptions, and collision risks."
+    },
+    {
+      "id": "strategist",
+      "name": "Strategist",
+      "role": "Safe-Exit Planner",
+      "color": "#60A5FA",
+      "systemPrompt": "Synthesize the optimist upside and risk-detector warnings into a lower-loss fallback plan and one safe first step."
+    }
+  ]
+}
