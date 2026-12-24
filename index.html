@@ -1,0 +1,157 @@
+<!doctype html>
+
+  <section class="mesh-stage" aria-label="Agent Collision Radar">
+    <svg class="collision-lines" id="collisionLines" viewBox="0 0 600 600">
+      <circle cx="300" cy="300" r="175" class="orbit-ring" />
+      <circle cx="300" cy="300" r="95" class="inner-ring" />
+    </svg>
+
+    <div class="orbit-layer" id="orbitLayer"></div>
+
+    <form class="core-node" id="decisionForm">
+      <label for="decisionInput" class="core-label">STRESS-TEST DECISION</label>
+      <input
+        id="decisionInput"
+        type="text"
+        required
+        placeholder="Launch paid tier next week..."
+        autocomplete="off"
+      />
+      <button type="submit">Collide</button>
+    </form>
+  </section>
+
+  <aside class="inspector" id="inspector" aria-live="polite">
+    <div class="inspector-role" id="inspectorRole">SELECT AN AGENT</div>
+    <h1 class="inspector-title" id="inspectorTitle">Collision Mesh Ready</h1>
+    <p class="inspector-copy" id="inspectorCopy">
+      Enter a decision in the center and press Collide, then click any orbiting agent to inspect its fault line.
+    </p>
+  </aside>
+</main>
+
+<script type="module">
+  import { loadAgents, runMesh } from './runner.js';
+
+  const orbitLayer = document.getElementById('orbitLayer');
+  const collisionLines = document.getElementById('collisionLines');
+  const form = document.getElementById('decisionForm');
+  const input = document.getElementById('decisionInput');
+  const tensionBadge = document.getElementById('tensionBadge');
+  const inspectorRole = document.getElementById('inspectorRole');
+  const inspectorTitle = document.getElementById('inspectorTitle');
+  const inspectorCopy = document.getElementById('inspectorCopy');
+
+  let agentsConfig = [];
+  let currentResults = [];
+  let selectedId = null;
+
+  const angles = [-90, 30, 150];
+  const radius = 175;
+
+  function polarToXY(angleDeg, r = radius) {
+    const rad = (angleDeg * Math.PI) / 180;
+    return {
+      x: 300 + r * Math.cos(rad),
+      y: 300 + r * Math.sin(rad)
+    };
+  }
+
+  function renderLines(results, tension = 0.45) {
+    collisionLines.querySelectorAll('.mesh-link').forEach((el) => el.remove());
+    const coords = results.map((_, idx) => polarToXY(angles[idx] ?? idx * 120));
+
+    coords.forEach((pt, i) => {
+      const coreLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      coreLine.setAttribute('x1', '300');
+      coreLine.setAttribute('y1', '300');
+      coreLine.setAttribute('x2', pt.x);
+      coreLine.setAttribute('y2', pt.y);
+      coreLine.setAttribute('stroke', results[i]?.color || '#94a3b8');
+      coreLine.setAttribute('stroke-width', String(1.5 + tension * 3));
+      coreLine.setAttribute('stroke-opacity', String(0.35 + tension * 0.5));
+      coreLine.setAttribute('class', 'mesh-link');
+      collisionLines.appendChild(coreLine);
+
+      const next = coords[(i + 1) % coords.length];
+      const chord = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      chord.setAttribute('x1', pt.x);
+      chord.setAttribute('y1', pt.y);
+      chord.setAttribute('x2', next.x);
+      chord.setAttribute('y2', next.y);
+      chord.setAttribute('stroke', '#f87171');
+      chord.setAttribute('stroke-dasharray', tension > 0.65 ? '4 4' : 'none');
+      chord.setAttribute('stroke-width', String(1 + tension * 2.5));
+      chord.setAttribute('stroke-opacity', String(0.25 + tension * 0.6));
+      chord.setAttribute('class', 'mesh-link');
+      collisionLines.appendChild(chord);
+    });
+  }
+
+  function selectAgent(agent) {
+    selectedId = agent.id;
+    orbitLayer.querySelectorAll('.agent-node').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.id === agent.id);
+    });
+    inspectorRole.textContent = `${agent.name.toUpperCase()} · ${agent.role.toUpperCase()}`;
+    inspectorRole.style.color = agent.color;
+    inspectorTitle.textContent = agent.headline || agent.name;
+    inspectorCopy.textContent = agent.detail || agent.systemPrompt;
+  }
+
+  function renderNodes(items) {
+    orbitLayer.innerHTML = '';
+    items.forEach((agent, idx) => {const angle = angles[idx] ?? idx * 120;
+      const pctX = 50 + Math.cos((angle * Math.PI) / 180) * 33;
+      const pctY = 50 + Math.sin((angle * Math.PI) / 180) * 33;
+
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = 'agent-node';
+      node.dataset.id = agent.id;
+      node.style.left =      />
+   
+      node.style.top =tion class="
+      node.style.setProperty('--agent-color', agent.color);
+      node.innerHTML = `
+        <span class="agent-dot"></span>
+        <span class="agent-name">${agent.name}</span>
+      `;
+      node.addEventListener('click', () => selectAgent(agent));
+      orbitLayer.appendChild(node);
+    });
+  }
+
+  async function init() {
+    agentsConfig = await loadAgents('./agents.json');
+    currentResults = agentsConfig.map((a) => ({
+      ...a,
+      headline: a.role,
+      detail: a.systemPrompt
+    }));
+    renderNodes(currentResults);
+    renderLines(currentResults, 0.35);
+    if (currentResults[1]) selectAgent(currentResults[1]);
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const output = await runMesh(input.value, agentsConfig);
+    currentResults = output.agents;
+    tensionBadge.textContent =/div>
+    <h1 class="inspector-title" id="inspectorTitle">Collision Mesh Ready</h1>
+ 
+    tensionBadge.dataset.level = output.faultLevel;
+
+    renderNodes(currentResults);
+    renderLines(currentResults, output.tension);
+
+    const target =
+      currentResults.find((a) => a.id === selectedId) ||
+      currentResults.find((a) => a.id === 'risk_detector') ||
+      currentResults[0];
+    if (target) selectAgent(target);
+  });
+
+  init();
+</script>
